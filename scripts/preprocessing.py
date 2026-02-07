@@ -1,9 +1,11 @@
 # %%
 
 from pathlib import Path
-from PIL import Image
-import numpy as np
 import json
+
+from tqdm.auto import tqdm
+import numpy as np
+from PIL import Image
 
 # %%
 
@@ -25,33 +27,40 @@ for s, i in species.items():
 with open(processed_data_path / "species.json", "w") as f:
     json.dump(species, f, indent=4)
 
-
 # %%
 
-train_test_split = 0.8
+split_ratio = [0.6, 0.2, 0.2]
+
+to_process = []
 
 for s in species:
     if s == "Background":
         continue
 
-    print(f'processing species {species[s]} "{s}"')
-
     xs = sorted(list((original_data_path / s / s).glob("*.png")))
-    ys = [(original_data_path / s / f"{s} GT") / x.name for x in xs]
+    ys = sorted(list((original_data_path / s / f"{s} GT").glob("*.png")))
+    split = (
+        ["train"] * int(len(xs) * split_ratio[0])
+        + ["valid"] * int(len(xs) * split_ratio[1])
+        + ["test"] * int(len(xs) * split_ratio[2])
+    )
 
-    for i, (x, y) in enumerate(zip(xs, ys)):
-        print(f'  [{i + 1}/{len(xs)}] processing "{x}" and "{y}"')
+    assert len(xs) == len(ys) == len(split)
 
-        x_data = np.array(Image.open(x).resize((256, 256)))
+    to_process.extend(zip([s] * len(xs), xs, ys, split))
 
-        y_data = np.array(Image.open(y).resize((256, 256)))
-        y_data = (y_data != 0).astype(np.uint8) * species[s]
+for i, (s, x, y, split) in tqdm(list(enumerate(to_process))):
+    x = Image.open(x).resize((256, 256))
+    y = Image.open(y).resize((256, 256))
+    y = Image.fromarray(((np.array(y) != 0) * species[s]).astype(np.uint8))
 
-        split = "train" if i < int(len(xs) * train_test_split) else "test"
+    out_path_x = processed_data_path / split / f"{i:06d}_x.png"
+    out_path_x.parent.mkdir(parents=True, exist_ok=True)
 
-        out_path = processed_data_path / split / f"{species[s]}{i:04d}.npz"
-        out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path_y = processed_data_path / split / f"{i:06d}_y.png"
+    out_path_y.parent.mkdir(parents=True, exist_ok=True)
 
-        np.savez_compressed(out_path, x=x_data, y=y_data)
+    x.save(out_path_x)
+    y.save(out_path_y)
 
 # %%
