@@ -35,14 +35,15 @@ class Decoder(torch.nn.Module):
 
 
 class FullyConvolutionalNetwork(torch.nn.Module):
-    def __init__(self, in_ch, out_ch):
+    def __init__(self, in_ch, out_ch, layer_depths=[32, 64, 128]):
         super(FullyConvolutionalNetwork, self).__init__()
+
         self.encoder1 = Encoder(in_ch, 32)
         self.encoder2 = Encoder(32, 64)
         self.encoder3 = Encoder(64, 128)
-        # self.encoder4 = Encoder(128, 256)
+        self.encoder4 = Encoder(128, 256)
 
-        # self.decoder4 = Decoder(256, 128)
+        self.decoder4 = Decoder(256, 128)
         self.decoder3 = Decoder(128, 64)
         self.decoder2 = Decoder(64, 32)
         self.decoder1 = Decoder(32, out_ch)
@@ -51,10 +52,10 @@ class FullyConvolutionalNetwork(torch.nn.Module):
         x1, i1 = self.encoder1(x)
         x2, i2 = self.encoder2(x1)
         x3, i3 = self.encoder3(x2)
-        # x4, i4 = self.encoder4(x3)
+        x4, i4 = self.encoder4(x3)
 
-        # x5 = self.decoder4(x4, i4)
-        x6 = self.decoder3(x3, i3)
+        x5 = self.decoder4(x4, i4)
+        x6 = self.decoder3(x5, i3)
         x7 = self.decoder2(x6, i2)
         x8 = self.decoder1(x7, i1)
 

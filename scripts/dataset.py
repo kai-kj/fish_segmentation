@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import numpy as np
+from PIL import ImageColor
 import torch
 import torchvision
 import matplotlib.pyplot as plt
@@ -42,6 +44,10 @@ class SingleClassFishDataset(FishDataset):
 
 
 class MultiClassFishDataset(FishDataset):
+    def __init__(self, data_path, mode="train"):
+        super().__init__(data_path, mode)
+        self.colors = [np.array(ImageColor.getrgb(c)) / 255 for c in plt.rcParams["axes.prop_cycle"].by_key()["color"]]
+
     def __getitem__(self, idx):
         x, y = super().__getitem__(idx)
 
@@ -69,19 +75,52 @@ if __name__ == "__main__":
 # %%
 
 if __name__ == "__main__":
-    dataset = FishDataset("../data/processed", mode="valid")
+    dataset = SingleClassFishDataset("../data/processed", mode="valid")
+    dataloader = torch.utils.data.DataLoader(dataset, batch_size=1, shuffle=True)
+    samples = iter(dataloader)
 
     fig, ax = plt.subplots(2, 8, figsize=(16, 4))
 
     for i in range(8):
-        x, y = dataset[i]
+        x, y = next(samples)
 
-        print(y.shape, y.dtype)
+        x = x.squeeze(0).permute(1, 2, 0).numpy()
+        y = y.squeeze(0).numpy()[1, :, :]
 
-        ax[0, i].imshow(x.permute(1, 2, 0))
+        ax[0, i].imshow(x)
         ax[0, i].axis("off")
 
-        ax[1, i].imshow(y.permute(1, 2, 0) * 255, cmap="gray")
+        ax[1, i].imshow(y * 255, cmap="gray")
         ax[1, i].axis("off")
+
+    fig.show()
+
+# %%
+
+if __name__ == "__main__":
+    dataset = MultiClassFishDataset("../data/processed", mode="valid")
+    dataloader = torch.utils.data.DataLoader(dataset, batch_size=1, shuffle=True)
+    samples = iter(dataloader)
+
+    fig, ax = plt.subplots(2, 8, figsize=(16, 4))
+
+    for i in range(8):
+        x, y = next(samples)
+
+        x = x.squeeze(0).permute(1, 2, 0).numpy()
+        y = y.squeeze(0).numpy().argmax(axis=0)
+
+        y_color = np.zeros_like(x)
+
+        for j in range(len(dataset.species)):
+            y_color[y == j] = dataset.colors[j]
+
+        ax[0, i].imshow(x)
+        ax[0, i].axis("off")
+
+        ax[1, i].imshow(y_color)
+        ax[1, i].axis("off")
+
+    fig.show()
 
 # %%

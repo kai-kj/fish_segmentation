@@ -34,7 +34,7 @@ loss_fn = torch.nn.CrossEntropyLoss()
 
 # %%
 
-num_epochs = 16
+num_epochs = 20
 train_loss = []
 valid_loss = []
 
@@ -56,8 +56,6 @@ for epoch in tqdm(range(num_epochs), desc="Epochs"):
         loss.backward()
         optimizer.step()
 
-        # print(f"    [{i + 1}/{len(train_dataloader)}] loss: {current_train_loss[-1]:.4f}")
-
     train_loss.append(np.mean(current_train_loss))
 
     current_valid_loss = []
@@ -70,12 +68,9 @@ for epoch in tqdm(range(num_epochs), desc="Epochs"):
             loss = loss_fn(y_pred, y_batch)
             current_valid_loss.append(loss.item())
 
-            # print(f"    [{i + 1}/{len(valid_dataloader)}] loss: {current_valid_loss[-1]:.4f}")
-
     valid_loss.append(np.mean(current_valid_loss))
 
-    print(f"Train loss: {train_loss[-1]:.4f}")
-    print(f"Valid loss: {valid_loss[-1]:.4f}")
+    print(f"Train loss: {train_loss[-1]:.4f}\nValid loss: {valid_loss[-1]:.4f}")
 
 print("Done")
 
